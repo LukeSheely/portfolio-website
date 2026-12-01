@@ -24,10 +24,13 @@ export function useContent(kind) {
 }
 export function category(project) {
   return /Unity/.test(project.tech_stack)
-    ? "Games"
+    ? "game"
     : /PyTorch|scikit/.test(project.tech_stack)
-      ? "Machine learning"
-      : "Web apps";
+      ? "machine learning"
+      : "web app";
+}
+export function slug(project) {
+  return project.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 export const links = {
   email: "sheelyl2@wwu.edu",
