@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -21,21 +21,6 @@ const pages = [
 function Shell() {
   const location = useLocation();
   const { pathname } = location;
-  const [dark, setDark] = useState(() => {
-    try {
-      return localStorage.getItem("appearance")
-        ? localStorage.getItem("appearance") === "dark"
-        : !matchMedia("(prefers-color-scheme: light)").matches;
-    } catch {
-      return true;
-    }
-  });
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try {
-      localStorage.setItem("appearance", dark ? "dark" : "light");
-    } catch {}
-  }, [dark]);
   useEffect(() => {
     if (!location.hash) window.scrollTo(0, 0);
     document.title = `${pathname === "/" ? "Portfolio" : pathname.slice(1).replace(/^./, (c) => c.toUpperCase())} — Luke Sheely`;
@@ -76,7 +61,7 @@ function Shell() {
         </Routes>
       </main>
       <footer className="dock">
-        <Prompt toggleTheme={() => setDark(!dark)} />
+        <Prompt />
         <div className="status">
           <span className="cwd">
             ~/lukesheely{pathname === "/" ? "" : pathname}
@@ -90,12 +75,6 @@ function Shell() {
             <a href={links.github} target="_blank" rel="noreferrer">
               github↗
             </a>
-            <button
-              onClick={() => setDark(!dark)}
-              aria-label={`Switch to ${dark ? "light" : "dark"} appearance`}
-            >
-              {dark ? "light" : "dark"}
-            </button>
           </nav>
         </div>
       </footer>

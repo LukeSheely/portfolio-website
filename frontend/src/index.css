@@ -12,18 +12,6 @@
     Consolas, monospace;
   color-scheme: dark;
 }
-:root[data-theme="light"] {
-  --bg: #fbfbf9;
-  --panel: #f0f0ec;
-  --text: #222;
-  --dim: #6e6e6e;
-  --line: #dcdcd6;
-  --accent: #1f7a72;
-  --tool: #7a3fb0;
-  --success: #4a7a12;
-  --error: #b3261e;
-  color-scheme: light;
-}
 * {
   box-sizing: border-box;
 }
@@ -349,18 +337,11 @@ details[open] > summary.tool-head::before {
   display: flex;
   gap: 2ch;
 }
-.status a,
-.status button {
+.status a {
   color: var(--dim);
   text-decoration: none;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  font-size: inherit;
 }
 .status a:hover,
-.status button:hover,
 .status a.active {
   color: var(--text);
 }

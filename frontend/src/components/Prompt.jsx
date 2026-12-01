@@ -4,12 +4,11 @@ export const commands = [
   ["/home", "who I am"],
   ["/projects", "things I've built"],
   ["/contact", "send me a message"],
-  ["/theme", "toggle light/dark"],
   ["/help", "list commands"],
 ];
 // The input box. Slash commands navigate; anything else becomes a message
 // prefilled on the contact page.
-export default function Prompt({ toggleTheme }) {
+export default function Prompt() {
   const navigate = useNavigate();
   const input = useRef(null);
   const [value, setValue] = useState("");
@@ -38,7 +37,6 @@ export default function Prompt({ toggleTheme }) {
     }
     const cmd = text.split(/\s+/)[0].toLowerCase();
     if (cmd === "/help") setOutput("help");
-    else if (cmd === "/theme") toggleTheme();
     else if (cmd === "/home") navigate("/");
     else if (cmd === "/projects" || cmd === "/contact") navigate(cmd);
     else setOutput(`Unknown command ${cmd}. Try /help.`);
