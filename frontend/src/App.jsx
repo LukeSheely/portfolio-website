@@ -12,6 +12,7 @@ import Projects from "./pages/Projects";
 import Contact from "./pages/Contact";
 import Prompt from "./components/Prompt";
 import { User, Reply } from "./components/Transcript";
+import Boot from "./components/Boot";
 import { links } from "./content";
 const pages = [
   ["/", "home"],
@@ -47,15 +48,26 @@ function Shell() {
           <Route
             path="*"
             element={
-              <div className="transcript">
-                <User>{pathname}</User>
-                <Reply>
-                  <p className="error">Error: no such route {pathname}</p>
-                  <p>
-                    Try <Link to="/">/home</Link>.
-                  </p>
-                </Reply>
-              </div>
+              <Boot
+                key={pathname}
+                prompt={pathname}
+                verb="Searching"
+                think={400}
+                steps={[
+                  ["bash", "ls routes/", "3 routes", 500],
+                  ["grep", `"${pathname}" routes/`, "no matches", 600],
+                ]}
+              >
+                <div className="transcript">
+                  <User>{pathname}</User>
+                  <Reply>
+                    <p className="error">Error: no such route {pathname}</p>
+                    <p>
+                      Try <Link to="/">/home</Link>.
+                    </p>
+                  </Reply>
+                </div>
+              </Boot>
             }
           />
         </Routes>
