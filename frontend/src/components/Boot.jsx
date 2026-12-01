@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { User } from "./Transcript";
+const MIN_MS = 2000;
 const MAX_MS = 2800;
 const THINK = ["·", "✢", "✳", "✶", "✻", "✽", "✻", "✶", "✳", "✢"];
 const RUN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -10,7 +11,8 @@ const between = (lo, hi) => lo + Math.random() * (hi - lo);
 // Real tool calls never take the same time twice: each step's duration is
 // stretched or squeezed, now and then one hangs noticeably longer, and the
 // "model" sometimes pauses between calls. Returns [start, end] per step plus
-// the total, scaled so the whole run never exceeds MAX_MS.
+// the total, scaled so the whole run lands between MIN_MS (give or take) and
+// MAX_MS.
 function schedule(think, steps) {
   let t = think * between(0.5, 1.3);
   const spans = steps.map(([, , , ms], i) => {
@@ -21,7 +23,8 @@ function schedule(think, steps) {
     return [start, t];
   });
   t += between(120, 280);
-  const scale = Math.min(1, MAX_MS / t);
+  const floor = MIN_MS * between(1, 1.15);
+  const scale = t < floor ? floor / t : Math.min(1, MAX_MS / t);
   return {
     spans: spans.map(([a, b]) => [a * scale, b * scale]),
     total: t * scale,
