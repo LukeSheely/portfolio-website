@@ -6,14 +6,34 @@ const RUN = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏
 const reduced = () =>
   typeof matchMedia === "function" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
+const between = (lo, hi) => lo + Math.random() * (hi - lo);
+// Real tool calls never take the same time twice: each step's duration is
+// stretched or squeezed, now and then one hangs noticeably longer, and the
+// "model" sometimes pauses between calls. Returns [start, end] per step plus
+// the total, scaled so the whole run never exceeds MAX_MS.
+function schedule(think, steps) {
+  let t = think * between(0.5, 1.3);
+  const spans = steps.map(([, , , ms], i) => {
+    const gap = i > 0 && Math.random() < 0.4 ? between(60, 320) : 0;
+    const slow = Math.random() < 0.15 ? between(1.6, 2.6) : 1;
+    const start = t + gap;
+    t = start + Math.max(120, ms * between(0.4, 1.2) * slow);
+    return [start, t];
+  });
+  t += between(120, 280);
+  const scale = Math.min(1, MAX_MS / t);
+  return {
+    spans: spans.map(([a, b]) => [a * scale, b * scale]),
+    total: t * scale,
+  };
+}
 // Plays a short fake agent run (thinking, then tool calls finishing one by
-// one) before rendering the page. `steps` are [name, args, result, ms];
-// durations are scaled down so the whole thing never exceeds MAX_MS.
+// one) before rendering the page. `steps` are [name, args, result, ms], with
+// ms the typical duration of that call.
 export default function Boot({ prompt, verb, think = 500, steps, onDone, children }) {
   const [done, setDone] = useState(reduced);
   const [elapsed, setElapsed] = useState(0);
-  const total = think + steps.reduce((sum, s) => sum + s[3], 0);
-  const scale = Math.min(1, MAX_MS / total);
+  const [{ spans, total }] = useState(() => schedule(think, steps));
   useEffect(() => {
     if (done) {
       onDone?.();
@@ -22,9 +42,9 @@ export default function Boot({ prompt, verb, think = 500, steps, onDone, childre
     const start = performance.now();
     const tick = setInterval(() => {
       const t = performance.now() - start;
-      if (t >= total * scale) setDone(true);
+      if (t >= total) setDone(true);
       else setElapsed(t);
-    }, 80);
+    }, 40);
     const skip = (e) => {
       if (e.key === "Escape") setDone(true);
     };
@@ -35,29 +55,28 @@ export default function Boot({ prompt, verb, think = 500, steps, onDone, childre
     };
   }, [done]);
   if (done) return children;
-  // Index of the step currently running; -1 while still thinking.
-  let current = -1;
-  let edge = think * scale;
-  while (current < steps.length - 1 && elapsed >= edge) {
-    current++;
-    edge += steps[current][3] * scale;
-  }
+  // Steps that have started; the content can grow if fresher data arrives
+  // mid-run, so steps without a scheduled span simply never appear.
+  const shown = spans.filter(([start]) => elapsed >= start).length;
   const frame = Math.floor(elapsed / 80);
   return (
     <div className="transcript boot" aria-busy="true" onClick={() => setDone(true)}>
       <User>{prompt}</User>
-      {current >= 0 && (
+      {shown > 0 && (
         <div className="boot-steps">
-          {steps.slice(0, current + 1).map(([name, args, result], i) => (
-            <div className="tool-head" key={i}>
-              <span className={i < current ? "success" : "tool-name"}>
-                {i < current ? "✓" : RUN[frame % RUN.length]}
-              </span>
-              <span className="tool-name">{name}</span>
-              <span className="tool-args">{args}</span>
-              {i < current && <span className="tool-meta">{result}</span>}
-            </div>
-          ))}
+          {steps.slice(0, shown).map(([name, args, result], i) => {
+            const finished = elapsed >= spans[i][1];
+            return (
+              <div className="tool-head" key={i}>
+                <span className={finished ? "success" : "tool-name"}>
+                  {finished ? "✓" : RUN[frame % RUN.length]}
+                </span>
+                <span className="tool-name">{name}</span>
+                <span className="tool-args">{args}</span>
+                {finished && <span className="tool-meta">{result}</span>}
+              </div>
+            );
+          })}
         </div>
       )}
       <p className="boot-status">
