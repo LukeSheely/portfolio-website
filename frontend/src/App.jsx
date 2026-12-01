@@ -10,21 +10,24 @@ import {
 import Home from "./pages/Home";
 import Projects from "./pages/Projects";
 import Contact from "./pages/Contact";
-import Icon from "./components/Icon";
+import Prompt from "./components/Prompt";
+import { User, Reply } from "./components/Transcript";
+import { links } from "./content";
 const pages = [
-  ["/", "Home", "home"],
-  ["/projects", "Projects", "grid"],
-  ["/contact", "Contact", "message"],
+  ["/", "home"],
+  ["/projects", "projects"],
+  ["/contact", "contact"],
 ];
 function Shell() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [dark, setDark] = useState(() => {
     try {
       return localStorage.getItem("appearance")
         ? localStorage.getItem("appearance") === "dark"
-        : matchMedia("(prefers-color-scheme: dark)").matches;
+        : !matchMedia("(prefers-color-scheme: light)").matches;
     } catch {
-      return false;
+      return true;
     }
   });
   useEffect(() => {
@@ -34,76 +37,69 @@ function Shell() {
     } catch {}
   }, [dark]);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (!location.hash) window.scrollTo(0, 0);
     document.title = `${pathname === "/" ? "Portfolio" : pathname.slice(1).replace(/^./, (c) => c.toUpperCase())} — Luke Sheely`;
   }, [pathname]);
   return (
-    <>
+    <div className="harness">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
+      <header className="banner">
         <Link to="/" className="brand">
-          <span className="monogram">ls.</span>
-          <span>
-            Luke Sheely
-          </span>
+          lukesheely
         </Link>
-        <nav className="top-nav" aria-label="Main navigation">
-          {pages.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === "/"}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="top-actions">
-          <span className="location">
-            <Icon name="pin" size={14} /> Bellingham, WA
-          </span>
-          <a
-            className="header-github text-link"
-            href="https://github.com/LukeSheely"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub <Icon name="up" size={14} />
-          </a>
-          <button
-            className="icon-button"
-            onClick={() => setDark(!dark)}
-            aria-label={`Switch to ${dark ? "light" : "dark"} appearance`}
-          >
-            <Icon name={dark ? "sun" : "moon"} />
-          </button>
-        </div>
+        <span className="dim">
+          {" "}
+          · computer science @ WWU · type <kbd>/help</kbd> for commands
+        </span>
       </header>
-      <main id="main" className="container">
+      <main id="main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/projects" element={<Projects />} />
-          <Route path="/contact" element={<Contact />} />
+          <Route path="/contact" element={<Contact key={location.key} />} />
           <Route
             path="*"
             element={
-              <div className="page">
-                <h1>Page not found.</h1>
-                <Link className="btn btn-primary" to="/">
-                  Back to home
-                </Link>
+              <div className="transcript">
+                <User>{pathname}</User>
+                <Reply>
+                  <p className="error">Error: no such route {pathname}</p>
+                  <p>
+                    Try <Link to="/">/home</Link>.
+                  </p>
+                </Reply>
               </div>
             }
           />
         </Routes>
       </main>
-      <nav className="dock" aria-label="Main navigation">
-        {pages.map(([to, label, icon]) => (
-          <NavLink key={to} to={to} end={to === "/"}>
-            <Icon name={icon} />
-            <span>{label}</span>
-          </NavLink>
-        ))}
-      </nav>
-    </>
+      <footer className="dock">
+        <Prompt toggleTheme={() => setDark(!dark)} />
+        <div className="status">
+          <span className="cwd">
+            ~/lukesheely{pathname === "/" ? "" : pathname}
+          </span>
+          <nav aria-label="Main navigation">
+            {pages.map(([to, label]) => (
+              <NavLink key={to} to={to} end={to === "/"}>
+                {label}
+              </NavLink>
+            ))}
+            <a href={links.github} target="_blank" rel="noreferrer">
+              github↗
+            </a>
+            <button
+              onClick={() => setDark(!dark)}
+              aria-label={`Switch to ${dark ? "light" : "dark"} appearance`}
+            >
+              {dark ? "light" : "dark"}
+            </button>
+          </nav>
+        </div>
+      </footer>
+    </div>
   );
 }
 export default function App() {

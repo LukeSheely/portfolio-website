@@ -1,8 +1,15 @@
 import React, { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { submitContact } from "../api";
 import { links } from "../content";
+import { User, Reply, Tool } from "../components/Transcript";
 export default function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const { state } = useLocation();
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    message: state?.message || "",
+  });
   const [status, setStatus] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   async function submit(e) {
@@ -28,27 +35,54 @@ export default function Contact() {
     }
   }
   return (
-    <div className="page">
-      <h1 className="page-title">Contact</h1>
-      <div className="contact-layout">
-        <form className="card" onSubmit={submit}>
-          {status && (
-            <div role="status" className={`alert alert-${status.type}`}>
-              {status.text}
-            </div>
-          )}
+    <div className="transcript">
+      <User>{state?.message || "/contact"}</User>
+      <Reply>
+        <p>
+          {state?.message
+            ? "Add your name and email and I’ll send that to Luke."
+            : "Reach Luke directly, or send a message from here."}
+        </p>
+      </Reply>
+      <Tool name="cat" args="contact.txt">
+        <dl className="kv">
+          <dt>email</dt>
+          <dd>
+            <a href={`mailto:${links.email}`}>{links.email}</a>
+          </dd>
+          <dt>linkedin</dt>
+          <dd>
+            <a href={links.linkedin} target="_blank" rel="noreferrer">
+              linkedin.com/in/luke-sheely
+            </a>
+          </dd>
+          <dt>github</dt>
+          <dd>
+            <a href={links.github} target="_blank" rel="noreferrer">
+              github.com/LukeSheely
+            </a>
+          </dd>
+        </dl>
+      </Tool>
+      <Tool
+        name="send_message"
+        args="to: Luke"
+        meta={submitting ? "running…" : status?.type === "success" ? "done" : null}
+      >
+        <form className="contact-form" onSubmit={submit}>
           {[
-            ["name", "Name", "text"],
-            ["email", "Email address", "email", "you@example.com"],
-            ["message", "Your message", "textarea", "What’s on your mind?"],
+            ["name", "name", "text"],
+            ["email", "email", "email", "you@example.com"],
+            ["message", "message", "textarea", "What’s on your mind?"],
           ].map(([name, label, type, placeholder]) => (
-            <div className="form-group" key={name}>
-              <label htmlFor={name}>{label}</label>
+            <div className="field" key={name}>
+              <label htmlFor={name}>{label}:</label>
               {type === "textarea" ? (
                 <textarea
                   id={name}
                   name={name}
                   required
+                  rows={5}
                   value={form[name]}
                   placeholder={placeholder}
                   onChange={(e) => setForm({ ...form, [name]: e.target.value })}
@@ -67,31 +101,17 @@ export default function Contact() {
               )}
             </div>
           ))}
-          <button className="btn btn-primary" disabled={submitting}>
-            {submitting ? "Sending…" : "Send message"}
+          <button className="button" disabled={submitting}>
+            {submitting ? "[ sending… ]" : "[ send ]"}
           </button>
+          {status && (
+            <p role="status" className={status.type}>
+              {status.type === "success" ? "✓ " : "✗ "}
+              {status.text}
+            </p>
+          )}
         </form>
-        <aside className="contact-aside">
-          <dl className="contact-list">
-            <dt>Email</dt>
-            <dd>
-              <a href={`mailto:${links.email}`}>{links.email}</a>
-            </dd>
-            <dt>LinkedIn</dt>
-            <dd>
-              <a href={links.linkedin} target="_blank" rel="noreferrer">
-                linkedin.com/in/luke-sheely
-              </a>
-            </dd>
-            <dt>GitHub</dt>
-            <dd>
-              <a href={links.github} target="_blank" rel="noreferrer">
-                github.com/LukeSheely
-              </a>
-            </dd>
-          </dl>
-        </aside>
-      </div>
+      </Tool>
     </div>
   );
 }
