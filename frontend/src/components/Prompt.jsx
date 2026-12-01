@@ -7,28 +7,40 @@ export const commands = [
   ["/help", "list commands"],
 ];
 // The input box. Slash commands navigate; anything else becomes a message
-// prefilled on the contact page.
+// prefilled on the contact page. While a command is being typed, matching
+// commands are suggested above the box.
 export default function Prompt() {
   const navigate = useNavigate();
   const input = useRef(null);
   const [value, setValue] = useState("");
   const [output, setOutput] = useState(null);
+  const [focused, setFocused] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const [selected, setSelected] = useState(0);
+  const suggestions = /^\/\S*$/.test(value)
+    ? commands.filter(([c]) => c.startsWith(value.toLowerCase()))
+    : [];
+  const open = focused && !dismissed && suggestions.length > 0;
   useEffect(() => {
     const focus = (e) => {
       const tag = document.activeElement?.tagName;
       if (e.key === "/" && !/INPUT|TEXTAREA/.test(tag)) {
         e.preventDefault();
         input.current?.focus();
-        setValue("/");
+        update("/");
       }
     };
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
   }, []);
-  function run(e) {
-    e.preventDefault();
-    const text = value.trim();
-    setValue("");
+  function update(text) {
+    setValue(text);
+    setSelected(0);
+    setDismissed(false);
+  }
+  function run(text) {
+    text = text.trim();
+    update("");
     setOutput(null);
     if (!text) return;
     if (!text.startsWith("/")) {
@@ -41,18 +53,46 @@ export default function Prompt() {
     else if (cmd === "/projects" || cmd === "/contact") navigate(cmd);
     else setOutput(`Unknown command ${cmd}. Try /help.`);
   }
-  function complete(e) {
-    if (e.key === "Escape") setOutput(null);
-    if (e.key !== "Tab" || !value.startsWith("/")) return;
-    const matches = commands.filter(([c]) => c.startsWith(value.toLowerCase()));
-    if (matches.length === 0) return;
-    e.preventDefault();
-    if (matches.length === 1) setValue(matches[0][0]);
-    else setOutput("help");
+  function keyDown(e) {
+    if (e.key === "Escape") {
+      setDismissed(true);
+      setOutput(null);
+      return;
+    }
+    if (!open) return;
+    const move = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (move) {
+      e.preventDefault();
+      setSelected((selected + move + suggestions.length) % suggestions.length);
+    } else if (e.key === "Tab" && value !== suggestions[selected][0]) {
+      e.preventDefault();
+      update(suggestions[selected][0]);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      run(suggestions[selected][0]);
+    }
   }
   return (
     <div className="prompt">
-      {output && (
+      {open && (
+        <ul className="suggestions" id="prompt-suggestions" role="listbox">
+          {suggestions.map(([c, d], i) => (
+            <li
+              key={c}
+              id={`suggestion-${i}`}
+              role="option"
+              aria-selected={i === selected}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setSelected(i)}
+              onClick={() => run(c)}
+            >
+              <span className="command">{c}</span>
+              <span className="dim">{d}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {output && !open && (
         <div className="prompt-output" role="status">
           {output === "help" ? (
             <dl>
@@ -68,7 +108,13 @@ export default function Prompt() {
           )}
         </div>
       )}
-      <form className="prompt-box" onSubmit={run}>
+      <form
+        className="prompt-box"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(value);
+        }}
+      >
         <label htmlFor="prompt-input" className="caret">
           &gt;
         </label>
@@ -80,8 +126,15 @@ export default function Prompt() {
           spellCheck="false"
           placeholder="Type /help, or a message for Luke"
           aria-label="Command or message"
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={complete}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls="prompt-suggestions"
+          aria-activedescendant={open ? `suggestion-${selected}` : undefined}
+          onChange={(e) => update(e.target.value)}
+          onKeyDown={keyDown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
         />
       </form>
     </div>
