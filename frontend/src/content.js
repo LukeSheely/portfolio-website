@@ -34,6 +34,7 @@ export function slug(project) {
 }
 export const links = {
   email: "sheelyl2@wwu.edu",
+  personalEmail: "lukesheely@gmail.com",
   linkedin: "https://www.linkedin.com/in/luke-sheely-9987462b9/",
   github: "https://github.com/LukeSheely",
 };

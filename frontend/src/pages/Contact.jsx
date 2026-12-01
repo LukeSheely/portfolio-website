@@ -50,6 +50,10 @@ export default function Contact() {
           <dd>
             <a href={`mailto:${links.email}`}>{links.email}</a>
           </dd>
+          <dt>email</dt>
+          <dd>
+            <a href={`mailto:${links.personalEmail}`}>{links.personalEmail}</a>
+          </dd>
           <dt>linkedin</dt>
           <dd>
             <a href={links.linkedin} target="_blank" rel="noreferrer">
