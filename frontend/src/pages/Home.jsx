@@ -47,7 +47,11 @@ export default function Home() {
         <User>how do I reach you?</User>
         <Reply>
           <p>
-            Email <a href={`mailto:${links.email}`}>{links.email}</a>, find me on{" "}
+            Email <a href={`mailto:${links.email}`}>{links.email}</a> or{" "}
+            <a href={`mailto:${links.personalEmail}`}>
+              {links.personalEmail}
+            </a>
+            , find me on{" "}
             <a href={links.linkedin} target="_blank" rel="noreferrer">
               LinkedIn
             </a>{" "}
